@@ -69,6 +69,10 @@
   details.section[open] > summary::after{transform:rotate(90deg)}
   details.section .body{padding:0 20px 20px}
 
+  /* NEW: пояснения под summary */
+  .section-hint{padding:0 20px 12px;font-size:12px;opacity:.7;line-height:1.5;
+    border-bottom:1px solid var(--border);margin-bottom:14px}
+
   .weight-big{font-size:42px;font-weight:700;text-align:center;margin:8px 0}
   .weight-big small{font-size:16px;opacity:.6;font-weight:400}
   .range-bar{position:relative;height:14px;background:var(--border);border-radius:7px;
@@ -80,7 +84,6 @@
   .range-labels{position:absolute;top:18px;left:0;right:0;display:flex;
     justify-content:space-between;font-size:11px;opacity:.7}
 
-  /* NEW: BMI цветовая шкала */
   .bmi-block{display:flex;align-items:center;gap:18px;margin:14px 0 6px;flex-wrap:wrap}
   .bmi-value{font-size:46px;font-weight:700;line-height:1}
   .bmi-category{font-size:14px;font-weight:600;margin-top:2px}
@@ -125,6 +128,17 @@
   .water-fill{height:100%;background:linear-gradient(90deg,#64b5f6,var(--water));
     border-radius:8px;transition:width .3s}
   .water-quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+  /* NEW: упражнения */
+  .ex-card{background:var(--bg);padding:12px 14px;border-radius:10px;
+    display:flex;flex-direction:column;gap:6px;cursor:pointer;
+    border:2px solid transparent;transition:.2s}
+  .ex-card.active{border-color:var(--accent)}
+  .ex-card .ex-name{font-weight:600;font-size:14px}
+  .ex-card .ex-row{display:flex;justify-content:space-between;font-size:12px;opacity:.75}
+  .ex-card .ex-best{color:var(--success);font-weight:600}
+  .ex-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:10px;margin-top:10px}
 
   .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
     justify-content:center;align-items:center;z-index:100}
@@ -204,7 +218,6 @@
       </div>
     </div>
 
-    <!-- BMI калькулятор -->
     <div class="bmi-block">
       <div>
         <div class="bmi-value" id="bmiValue">—</div>
@@ -226,6 +239,7 @@
 
   <details class="section" open>
     <summary>⚖️ Трекер веса</summary>
+    <div class="section-hint">Записывай вес 2–3 раза в неделю, утром натощак — так тренд будет честным. Один скачок ничего не значит, важна линия за 2–3 недели. Даже если вес стоит — это тоже результат: смотри вместе с замерами тела.</div>
     <div class="body">
       <div class="stat-grid">
         <div class="stat-item"><div class="stat-label">Текущий вес</div>
@@ -245,6 +259,7 @@
 
   <details class="section" open>
     <summary>🍽️ Питание и калории</summary>
+    <div class="section-hint">Записывай то, что реально съел, а не то, что «должен был». Точность важнее идеала: лучше приблизительно, чем никак. Норма калорий — ориентир, а не приговор: один день выше нормы ничего не ломает.</div>
     <div class="body">
       <div class="stat-grid">
         <div class="stat-item"><div class="stat-label">Калории сегодня</div>
@@ -263,6 +278,7 @@
 
   <details class="section" open>
     <summary>💧 Норма воды</summary>
+    <div class="section-hint">Вода — самый простой трекер и самый недооценённый. Норма считается от веса и активности автоматически. Не обязательно добивать до 100% каждый день — важен средний уровень за неделю.</div>
     <div class="body">
       <div class="stat-grid">
         <div class="stat-item"><div class="stat-label">Выпито сегодня</div>
@@ -286,6 +302,7 @@
 
   <details class="section">
     <summary>📏 Замеры тела</summary>
+    <div class="section-hint">Замеры — «второй глаз» рядом с весами: вес показывает массу, а замеры — где именно она меняется. Делай раз в 1–2 недели, утром, в одном и том же состоянии. Если вес стоит, а талия уменьшается — жир уходит, мышцы остаются. Это лучший результат, чем просто «минус на весах».</div>
     <div class="body">
       <div class="stat-grid">
         <div class="stat-item"><div class="stat-label">Грудь</div>
@@ -303,8 +320,25 @@
     </div>
   </details>
 
+  <details class="section" id="exercisesSection">
+    <summary>🏋️ Упражнения</summary>
+    <div class="section-hint">Записывай упражнения с прогрессией: отжимания, приседания, подтягивания, жим. Подходы вводи через пробел — например «10 10 15». Если упражнение с весом (жим лёжа, становая) — укажи вес снаряда, и трекер посчитает тоннаж. Смысл не в идеальных цифрах, а в том, чтобы видеть рост от недели к неделе.</div>
+    <div class="body">
+      <div class="ex-grid" id="exGrid"></div>
+      <div style="margin-top:12px;">
+        <div class="muted" style="margin-bottom:4px;">Прогресс по выбранному упражнению (сумма повторений по дням):</div>
+        <div class="svg-chart" id="exChart"></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+        <button class="btn btn-primary" id="btnAddExercise">+ Добавить упражнение</button>
+      </div>
+      <div class="log-list" id="exerciseLog"></div>
+    </div>
+  </details>
+
   <details class="section">
     <summary>✅ Полезные привычки</summary>
+    <div class="section-hint">Привычка — это галочка «сделал / не сделал», без цифр. Добавь 2–3, не больше: слишком много привычек сразу — путь к провалу. Смысл не в идеальном месяце, а в том, чтобы замечать, где проседаешь.</div>
     <div class="body">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;" id="habitChips"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -316,6 +350,7 @@
 
   <details class="section">
     <summary>🏃 Физическая активность</summary>
+    <div class="section-hint">Записывай любую активность — от тренировки до переноски мешков. Минуты и регулярность важнее калорий: если не знаешь ккал, оставь пустым. MET-калькулятор подскажет примерный расход, если хочешь точнее.</div>
     <div class="body">
       <div class="stat-grid">
         <div class="stat-item"><div class="stat-label">Минут сегодня</div>
@@ -443,6 +478,26 @@
   </div>
 </div>
 
+<!-- NEW: упражнения -->
+<div class="modal-overlay" id="exerciseModal">
+  <div class="modal">
+    <h3>🏋️ Добавить упражнение</h3>
+    <label>Дата</label>
+    <input type="date" id="exDate">
+    <label>Название упражнения</label>
+    <input type="text" id="exName" list="exNameList" placeholder="Отжимания">
+    <datalist id="exNameList"></datalist>
+    <label>Подходы (через пробел)</label>
+    <input type="text" id="exSets" placeholder="10 10 15">
+    <label>Вес снаряда (кг, необязательно)</label>
+    <input type="number" id="exWeight" min="0" step="0.5" placeholder="0">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('exerciseModal')">Отмена</button>
+      <button class="btn btn-primary" id="confirmExercise">Сохранить</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="habitModal">
   <div class="modal">
     <h3>✅ Новая привычка</h3>
@@ -460,20 +515,28 @@
     <h3>🏃 Активность</h3>
     <label>Дата</label>
     <input type="date" id="aDate">
-    <label>Тип</label>
+    <label>Тип активности</label>
     <select id="aType">
-      <option value="Ходьба">Ходьба</option>
-      <option value="Бег">Бег</option>
-      <option value="Велосипед">Велосипед</option>
-      <option value="Плавание">Плавание</option>
-      <option value="Силовая">Силовая</option>
-      <option value="Йога">Йога</option>
-      <option value="Другое">Другое</option>
+      <option value="walk" data-met="3.5">Ходьба (3.5 MET)</option>
+      <option value="brisk" data-met="4.3">Быстрая ходьба (4.3 MET)</option>
+      <option value="run" data-met="9.0">Бег (9.0 MET)</option>
+      <option value="bike" data-met="7.5">Велосипед (7.5 MET)</option>
+      <option value="swim" data-met="7.0">Плавание (7.0 MET)</option>
+      <option value="strength" data-met="5.0">Силовая (5.0 MET)</option>
+      <option value="yoga" data-met="2.5">Йога (2.5 MET)</option>
+      <option value="stretch" data-met="2.3">Растяжка (2.3 MET)</option>
+      <option value="house" data-met="3.3">Домашняя работа (3.3 MET)</option>
+      <option value="carry" data-met="6.0">Переноска тяжестей (6.0 MET)</option>
+      <option value="other" data-met="4.0">Другое (4.0 MET)</option>
     </select>
+    <div class="muted" id="aTypeHint" style="margin:-8px 0 12px;"></div>
     <label>Длительность (мин)</label>
     <input type="number" id="aMinutes" min="1" placeholder="45">
-    <label>Сожжено ккал (если известно)</label>
-    <input type="number" id="aCal" min="0" placeholder="300">
+    <label>Вес для расчёта (кг)</label>
+    <input type="number" id="aWeight" min="20" max="300" step="0.1">
+    <label>Сожжено ккал</label>
+    <input type="number" id="aCal" min="0" placeholder="0">
+    <button class="btn btn-secondary btn-sm" id="btnCalcCal" style="margin-bottom:14px;">🧮 Рассчитать ккал по MET</button>
     <div class="modal-actions">
       <button class="btn btn-secondary" onclick="closeModal('activityModal')">Отмена</button>
       <button class="btn btn-primary" id="confirmActivity">Сохранить</button>
@@ -517,15 +580,30 @@ const EMAIL_TO_PROFILE = {
   "moonlight.sss1711@gmail.com": "angelica"
 };
 
+const ACTIVITY_META = {
+  walk:    { met: 3.5, hint: 'Прогулка в обычном темпе. Доступно всем, мягко для суставов.' },
+  brisk:   { met: 4.3, hint: 'Темп, при котором немного тяжело говорить. Хорошая замена бегу для суставов.' },
+  run:     { met: 9.0, hint: 'Бег трусцой 8–10 км/ч. Сильно грузит колени — не для всех.' },
+  bike:    { met: 7.5, hint: 'Умеренный темп 16–19 км/ч. Мягче для коленей, чем бег.' },
+  swim:    { met: 7.0, hint: 'Средний темп. Без нагрузки на суставы, задействует всё тело.' },
+  strength:{ met: 5.0, hint: 'Тренажёрный зал, штанги, гантели. Расход средний, но растёт мышцы.' },
+  yoga:    { met: 2.5, hint: 'Хатха/стретчинг. Не для сжигания, а для гибкости и восстановления.' },
+  stretch: { met: 2.3, hint: 'Лёгкая растяжка. Минимальный расход, но полезно для осанки.' },
+  house:   { met: 3.3, hint: 'Уборка, готовка, стирка. NEAT, который мы часто не замечаем.' },
+  carry:   { met: 6.0, hint: 'Переноска тяжестей. Мало ккал, много пользы для кора и силы хвата.' },
+  other:   { met: 4.0, hint: 'Всё, что не попало в список. Оценка приблизительная.' }
+};
+
 const defaultProfile = () => ({
   gender: 'male', age: 30, height: 175, activity: 1.375, goalWeight: null,
-  habits: [], weights: {}, meals: {}, habitLog: {}, activities: {}, water: {}, measurements: {}
+  habits: [], weights: {}, meals: {}, habitLog: {}, activities: {}, water: {},
+  measurements: {}, exercises: {}
 });
 
 const state = {
   currentProfile: 'mark', theme: 'light', monthCursor: new Date(),
   data: { mark: defaultProfile(), angelica: defaultProfile() },
-  currentUser: null, saveTimers: {}
+  currentUser: null, saveTimers: {}, activeExercise: null
 };
 
 const pad = n => String(n).padStart(2, '0');
@@ -646,19 +724,19 @@ async function loadProfile(profileKey) {
     await Promise.all([
       loadSub('weights', p.weights), loadSub('meals', p.meals),
       loadSub('habitLog', p.habitLog), loadSub('activities', p.activities),
-      loadSub('water', p.water), loadSub('measurements', p.measurements)
+      loadSub('water', p.water), loadSub('measurements', p.measurements),
+      loadSub('exercises', p.exercises)
     ]);
   } catch (e) { console.error('loadProfile:', e); alert('Ошибка загрузки. Проверь правила Firestore.'); }
 }
 
 function renderAll() {
   renderProfileCard(); renderWeights(); renderMeals(); renderWater();
-  renderMeasurements(); renderHabits(); renderActivities(); renderMonthStats();
+  renderMeasurements(); renderExercises(); renderHabits(); renderActivities(); renderMonthStats();
 }
 
 function renderProfileCard() {
   const p = getProfile();
-  // BMI
   const bmi = computeBMI(p);
   const bmiValEl = document.getElementById('bmiValue');
   const bmiCatEl = document.getElementById('bmiCategory');
@@ -675,7 +753,6 @@ function renderProfileCard() {
     bmiMarker.style.left = pct + '%'; bmiMarker.style.display = 'block';
     bmiReco.textContent = bmi.reco;
   }
-  // здоровый вес
   const hw = computeHealthyWeight(p);
   document.getElementById('profileSummary').textContent = p.height
     ? `${p.gender === 'male' ? 'М' : 'Ж'} · ${p.age} лет · ${p.height} см · активность ×${p.activity}`
@@ -744,7 +821,8 @@ function buildSparkline(values) {
 function renderMeals() {
   const p = getProfile(); const tk = todayKey();
   document.getElementById('todayCalories').textContent = (p.meals[tk]||[]).reduce((s,m)=>s+(m.cal||0),0);
-  document.getElementById('calorieNorm').textContent = (computeCalorieNorm(p)||'—') + (computeCalorieNorm(p)?' ккал':'');
+  const norm = computeCalorieNorm(p);
+  document.getElementById('calorieNorm').textContent = norm ? norm + ' ккал' : '—';
   const mk = monthKey(state.monthCursor);
   let total=0, n=0;
   Object.keys(p.meals).filter(k=>k.startsWith(mk)).forEach(k => {
@@ -798,6 +876,86 @@ function renderMeasurements() {
   }).join('') : '<div class="empty-state">Замеров ещё нет</div>';
 }
 
+/* NEW: упражнения */
+function getAllExerciseNames() {
+  const p = getProfile(); const set = new Set();
+  Object.values(p.exercises).forEach(list => list.forEach(e => set.add(e.name)));
+  return [...set].sort();
+}
+
+function getExerciseStats(name) {
+  const p = getProfile();
+  const dates = Object.keys(p.exercises).sort();
+  let last = null, bestSet = 0, bestDay = 0, totalReps = 0, sessions = 0;
+  const series = [];
+  dates.forEach(k => {
+    const list = p.exercises[k] || [];
+    list.forEach(e => {
+      if (e.name !== name) return;
+      const sets = e.sets || [];
+      const daySum = sets.reduce((s, x) => s + x, 0);
+      const maxSet = sets.length ? Math.max(...sets) : 0;
+      sessions++;
+      totalReps += daySum;
+      if (daySum > bestDay) bestDay = daySum;
+      if (maxSet > bestSet) bestSet = maxSet;
+      last = { date: k, sets, weight: e.weight || 0, sum: daySum };
+      series.push({ date: k, sum: daySum });
+    });
+  });
+  return { last, bestSet, bestDay, totalReps, sessions, series };
+}
+
+function renderExercises() {
+  const p = getProfile();
+  const names = getAllExerciseNames();
+  const grid = document.getElementById('exGrid');
+  if (!names.length) {
+    grid.innerHTML = '<div class="empty-state">Пока нет упражнений. Добавь первое — например, отжимания.</div>';
+    document.getElementById('exChart').innerHTML = '';
+    document.getElementById('exerciseLog').innerHTML = '';
+    return;
+  }
+  if (!state.activeExercise || !names.includes(state.activeExercise)) {
+    state.activeExercise = names[0];
+  }
+  grid.innerHTML = names.map(name => {
+    const st = getExerciseStats(name);
+    const lastStr = st.last ? st.last.sets.join(' / ') : '—';
+    return `<div class="ex-card ${state.activeExercise === name ? 'active' : ''}" onclick="selectExercise('${name.replace(/'/g,"\\'")}')">
+      <div class="ex-name">${name}</div>
+      <div class="ex-row"><span>Последний:</span><span>${lastStr}</span></div>
+      <div class="ex-row"><span>Рекорд подхода:</span><span class="ex-best">${st.bestSet || '—'}</span></div>
+      <div class="ex-row"><span>Всего тренировок:</span><span>${st.sessions}</span></div>
+    </div>`;
+  }).join('');
+  // график по выбранному
+  const st = getExerciseStats(state.activeExercise);
+  const chartEl = document.getElementById('exChart');
+  if (st.series.length < 2) {
+    chartEl.innerHTML = '<div class="empty-state" style="padding:12px;">Нужно минимум 2 записи для графика</div>';
+  } else {
+    chartEl.innerHTML = buildSparkline(st.series.map(x => x.sum));
+  }
+  // лог последних 15 записей
+  const rows = [];
+  Object.keys(p.exercises).sort().reverse().forEach(k => {
+    p.exercises[k].forEach(e => rows.push({ ...e, date: k }));
+  });
+  const recent = rows.slice(0, 15);
+  document.getElementById('exerciseLog').innerHTML = recent.length ? recent.map(e => {
+    const sum = (e.sets||[]).reduce((s,x)=>s+x,0);
+    const w = e.weight ? ` · ${e.weight} кг` : '';
+    const tonnage = e.weight ? ` · тоннаж ${Math.round(sum * e.weight)} кг` : '';
+    return `<div class="log-row"><div class="grow"><b>${e.name}</b> — ${(e.sets||[]).join(' / ')}<div class="muted">Сумма: ${sum}${w}${tonnage} · ${e.date}</div></div><button class="btn btn-danger btn-sm" onclick="delExercise('${e.date}','${e.id}')">🗑</button></div>`;
+  }).join('') : '<div class="empty-state">Записей нет</div>';
+}
+
+window.selectExercise = name => {
+  state.activeExercise = name;
+  renderExercises();
+};
+
 function renderHabits() {
   const p = getProfile(); const tk = todayKey(); const done = p.habitLog[tk]||[];
   document.getElementById('habitChips').innerHTML = p.habits.length
@@ -822,7 +980,7 @@ function renderActivities() {
   const all = [];
   Object.keys(p.activities).sort().reverse().slice(0,15).forEach(k => p.activities[k].forEach(a => all.push({...a,date:k})));
   document.getElementById('activityLog').innerHTML = all.length ? all.map(a => `
-    <div class="log-row"><div class="grow"><b>${a.type}</b><div class="muted">${a.minutes} мин${a.cal?' · '+a.cal+' ккал':''} · ${a.date}</div></div><button class="btn btn-danger btn-sm" onclick="delActivity('${a.date}','${a.id}')">🗑</button></div>`).join('') : '<div class="empty-state">Активностей ещё нет</div>';
+    <div class="log-row"><div class="grow"><b>${a.type}</b><div class="muted">${a.minutes} мин${a.cal?' · '+a.cal+' ккал':''}${a.met?' · MET '+a.met:''} · ${a.date}</div></div><button class="btn btn-danger btn-sm" onclick="delActivity('${a.date}','${a.id}')">🗑</button></div>`).join('') : '<div class="empty-state">Активностей ещё нет</div>';
 }
 
 function renderMonthStats() {
@@ -858,6 +1016,23 @@ function renderMonthStats() {
     const dlt=(a,b)=>(a&&b)?((b-a)>0?'+':'')+(b-a).toFixed(1)+' см':'—';
     measHtml = `<div class="muted" style="margin-top:12px;">Замеры (${measKeys.length}): грудь ${fmt(last.chest)} (Δ ${dlt(first.chest,last.chest)}) · талия ${fmt(last.waist)} (Δ ${dlt(first.waist,last.waist)}) · бёдра ${fmt(last.hips)} (Δ ${dlt(first.hips,last.hips)})</div>`;
   }
+  // NEW: упражнения за месяц
+  let exHtml = '';
+  const exDates = keys(p.exercises);
+  if (exDates.length) {
+    const byName = {};
+    exDates.forEach(k => (p.exercises[k]||[]).forEach(e => {
+      const sum = (e.sets||[]).reduce((s,x)=>s+x,0);
+      if (!byName[e.name]) byName[e.name] = { reps: 0, sessions: 0, bestDay: 0 };
+      byName[e.name].reps += sum;
+      byName[e.name].sessions++;
+      if (sum > byName[e.name].bestDay) byName[e.name].bestDay = sum;
+    }));
+    const entries = Object.entries(byName).sort((a,b)=>b[1].reps-a[1].reps);
+    const top = entries[0];
+    const totalSessions = entries.reduce((s,[,v])=>s+v.sessions,0);
+    exHtml = `<div class="muted" style="margin-top:12px;">Упражнения: ${entries.length} видов, ${totalSessions} тренировок. Топ: ${top ? top[0] + ' (' + top[1].reps + ' повт.)' : '—'}</div>`;
+  }
   let html = `<div class="stat-grid">
     <div class="stat-item"><div class="stat-label">Записей веса</div><div class="stat-value">${wKeys.length}</div></div>
     <div class="stat-item"><div class="stat-label">Средний вес</div><div class="stat-value">${wAvg?fmtKg(wAvg)+' кг':'—'}</div></div>
@@ -872,6 +1047,7 @@ function renderMonthStats() {
   </div><div class="muted" style="margin-top:12px;">Записей питания: ${mealDays.length} дн. · Суммарно ${totalCal.toLocaleString('ru')} ккал</div>`;
   if (wKeys.length >= 2) html += `<div style="margin-top:14px;"><div class="muted" style="margin-bottom:4px;">Динамика веса</div>${buildSparkline(wKeys.map(k=>p.weights[k].weight))}</div>`;
   html += measHtml;
+  html += exHtml;
   document.getElementById('monthStatsContent').innerHTML = html;
 }
 
@@ -963,6 +1139,45 @@ document.getElementById('confirmMeasurement').addEventListener('click', () => {
 });
 window.delMeasurement = k => { if(!confirm('Удалить?'))return; delete getProfile().measurements[k]; scheduleSaveSub('measurements',k,null); renderAll(); };
 
+/* NEW: обработчики упражнений */
+document.getElementById('btnAddExercise').addEventListener('click', () => {
+  document.getElementById('exDate').value = todayKey();
+  document.getElementById('exName').value = '';
+  document.getElementById('exSets').value = '';
+  document.getElementById('exWeight').value = '';
+  const names = getAllExerciseNames();
+  document.getElementById('exNameList').innerHTML = names.map(n => `<option value="${n}">`).join('');
+  openModal('exerciseModal');
+});
+document.getElementById('confirmExercise').addEventListener('click', () => {
+  const p = getProfile();
+  const k = document.getElementById('exDate').value;
+  const name = document.getElementById('exName').value.trim();
+  const setsRaw = document.getElementById('exSets').value.trim();
+  const weight = Number(document.getElementById('exWeight').value) || 0;
+  if (!k || !name) { alert('Укажи дату и название'); return; }
+  const sets = setsRaw.split(/\s+/).map(Number).filter(n => !isNaN(n) && n > 0);
+  if (!sets.length) { alert('Введи хотя бы один подход (например 10 10 15)'); return; }
+  const entry = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name, sets, weight
+  };
+  if (!p.exercises[k]) p.exercises[k] = [];
+  p.exercises[k].push(entry);
+  if (!state.activeExercise) state.activeExercise = name;
+  scheduleSaveSub('exercises', k, p.exercises[k]);
+  closeModal('exerciseModal'); renderAll();
+});
+window.delExercise = (k, id) => {
+  if (!confirm('Удалить запись упражнения?')) return;
+  const p = getProfile();
+  if (!p.exercises[k]) return;
+  p.exercises[k] = p.exercises[k].filter(e => e.id !== id);
+  if (!p.exercises[k].length) { delete p.exercises[k]; scheduleSaveSub('exercises', k, null); }
+  else scheduleSaveSub('exercises', k, p.exercises[k]);
+  renderAll();
+};
+
 document.getElementById('btnAddHabit').addEventListener('click', () => { document.getElementById('hName').value=''; openModal('habitModal'); });
 document.getElementById('confirmHabit').addEventListener('click', () => {
   const name=document.getElementById('hName').value.trim(); if(!name)return;
@@ -984,17 +1199,44 @@ window.removeHabit = name => {
   scheduleSaveMain(); renderAll();
 };
 
+/* NEW: активность с MET */
+function updateActivityHint() {
+  const sel = document.getElementById('aType');
+  const meta = ACTIVITY_META[sel.value];
+  document.getElementById('aTypeHint').textContent = meta ? meta.hint : '';
+  const wEl = document.getElementById('aWeight');
+  if (!wEl.value) wEl.value = latestWeight(getProfile()) || getProfile().goalWeight || '';
+}
+document.getElementById('aType').addEventListener('change', updateActivityHint);
+
+document.getElementById('btnCalcCal').addEventListener('click', () => {
+  const sel = document.getElementById('aType');
+  const meta = ACTIVITY_META[sel.value];
+  const minutes = Number(document.getElementById('aMinutes').value);
+  const weight = Number(document.getElementById('aWeight').value);
+  if (!meta || !minutes || !weight) { alert('Укажи тип, минуты и вес'); return; }
+  const cal = Math.round(meta.met * weight * (minutes / 60));
+  document.getElementById('aCal').value = cal;
+});
+
 document.getElementById('btnAddActivity').addEventListener('click', () => {
-  document.getElementById('aDate').value=todayKey(); document.getElementById('aType').value='Ходьба';
-  document.getElementById('aMinutes').value=''; document.getElementById('aCal').value=''; openModal('activityModal');
+  document.getElementById('aDate').value=todayKey(); document.getElementById('aType').value='walk';
+  document.getElementById('aMinutes').value=''; document.getElementById('aCal').value='';
+  document.getElementById('aWeight').value='';
+  updateActivityHint(); openModal('activityModal');
 });
 document.getElementById('confirmActivity').addEventListener('click', () => {
   const p=getProfile(); const k=document.getElementById('aDate').value;
-  const type=document.getElementById('aType').value;
+  const typeKey=document.getElementById('aType').value;
+  const meta=ACTIVITY_META[typeKey];
   const minutes=Number(document.getElementById('aMinutes').value);
   const cal=Number(document.getElementById('aCal').value)||0;
+  const weight=Number(document.getElementById('aWeight').value)||null;
   if(!k||!minutes){alert('Укажи дату и минуты');return;}
-  const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),type,minutes,cal};
+  const sel = document.getElementById('aType');
+  const typeLabel = sel.selectedOptions[0].textContent.replace(/\s*\(.*\)$/, '');
+  const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+    typeKey, type: typeLabel, minutes, cal, met: meta.met, weight};
   if(!p.activities[k])p.activities[k]=[]; p.activities[k].push(entry);
   scheduleSaveSub('activities',k,p.activities[k]); closeModal('activityModal'); renderAll();
 });
@@ -1005,7 +1247,7 @@ document.getElementById('nextMonth').addEventListener('click', () => { state.mon
 
 document.querySelectorAll('.profile-btn').forEach(btn => btn.addEventListener('click', async () => {
   document.querySelectorAll('.profile-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
-  state.currentProfile = btn.dataset.profile; await loadProfile(state.currentProfile); renderAll();
+  state.currentProfile = btn.dataset.profile; state.activeExercise = null; await loadProfile(state.currentProfile); renderAll();
 }));
 
 document.getElementById('themeToggle').addEventListener('click', () => {
@@ -1023,13 +1265,21 @@ function buildHealthPrompt(d) {
     const items = d.meals[k].map(m => `${m.name} (${m.cal} ккал${m.p||m.f||m.c?`, Б${m.p||0}/Ж${m.f||0}/У${m.c||0}`:''})`).join('; ');
     return `${k}: ${dayTotal} ккал — ${items}`;
   }).join('\n') || 'нет данных';
-  const actLines = Object.keys(d.activities).sort().map(k => `${k}: ${d.activities[k].map(a=>`${a.type} ${a.minutes} мин${a.cal?` (${a.cal} ккал)`:''}`).join('; ')}`).join('\n') || 'нет данных';
+  const actLines = Object.keys(d.activities).sort().map(k => `${k}: ${d.activities[k].map(a=>`${a.type} ${a.minutes} мин${a.cal?` (${a.cal} ккал)`:''}${a.met?` [MET ${a.met}]`:''}`).join('; ')}`).join('\n') || 'нет данных';
   const habitLines = Object.keys(d.habitLog).sort().map(k => `${k}: ${(d.habitLog[k]||[]).join(', ')||'—'}`).join('\n') || 'нет данных';
   const waterLines = Object.keys(d.water).sort().map(k => `${k}: ${d.water[k].ml} мл`).join('\n') || 'нет данных';
   const measLines = Object.keys(d.measurements).sort().map(k => {
     const m=d.measurements[k]; const parts=[];
     if(m.chest)parts.push(`грудь ${m.chest}`); if(m.waist)parts.push(`талия ${m.waist}`); if(m.hips)parts.push(`бёдра ${m.hips}`);
     return `${k}: ${parts.join(', ')} см${m.note?' — '+m.note:''}`;
+  }).join('\n') || 'нет данных';
+  const exLines = Object.keys(d.exercises).sort().map(k => {
+    return `${k}: ${d.exercises[k].map(e => {
+      const sum = (e.sets||[]).reduce((s,x)=>s+x,0);
+      const w = e.weight ? ` × ${e.weight} кг` : '';
+      const t = e.weight ? ` (тоннаж ${Math.round(sum*e.weight)} кг)` : '';
+      return `${e.name} [${(e.sets||[]).join('/')}] сумма ${sum}${w}${t}`;
+    }).join('; ')}`;
   }).join('\n') || 'нет данных';
   return `Ты — профессиональный нутрициолог, тренер и эксперт по здоровому образу жизни. Проанализируй мои данные за ${d.monthName}. Критика должна быть аргументированной, профессиональной, привязанной к цифрам. Не сглаживай углы, но и не перегибай. Если решения разумны — признай это.
 
@@ -1052,6 +1302,9 @@ ${mealLines}
 ФИЗИЧЕСКАЯ АКТИВНОСТЬ ПО ДНЯМ:
 ${actLines}
 
+УПРАЖНЕНИЯ ПО ДНЯМ:
+${exLines}
+
 ПРИВЫЧКИ: ${d.habits.length ? d.habits.join(', ') : 'нет привычек'}
 ОТМЕТКИ ПРИВЫЧЕК:
 ${habitLines}
@@ -1066,17 +1319,18 @@ ${measLines}
 1. Динамика веса: прогресс к цели, тренд, скорость изменения (кг/нед).
 2. Питание: средние калории vs норма, баланс БЖУ, дни с отклонениями.
 3. Активность: минуты, интенсивность, разнообразие, достаточно ли для цели.
-4. Вода: среднее vs норма, сколько дней в норме.
-5. Привычки: % выполнения, какие проваливаются.
-6. Замеры тела: как меняются объёмы относительно веса? Потеря жира при сохранении веса?
-7. Взаимосвязи: коррелируют ли дни с плохим питанием и низкой активностью?
-8. Дай 3–5 конкретных рекомендаций с цифрами (ккал, граммы, минуты, мл).
-9. Что уже работает хорошо и что менять в первую очередь.
+4. Упражнения: прогресс по каждому (повторения, тоннаж, рекорды), есть ли застой.
+5. Вода: среднее vs норма, сколько дней в норме.
+6. Привычки: % выполнения, какие проваливаются.
+7. Замеры тела: как меняются объёмы относительно веса? Потеря жира при сохранении веса?
+8. Взаимосвязи: коррелируют ли дни с плохим питанием и низкой активностью?
+9. Дай 3–5 конкретных рекомендаций с цифрами (ккал, граммы, минуты, мл, повторения).
+10. Что уже работает хорошо и что менять в первую очередь.
 
 ФОРМАТ ОТВЕТА:
 - Краткое резюме (3–4 предложения).
 - Таблица: показатель → факт → норма/цель → статус → комментарий.
-- Разбор веса, питания, активности, воды, привычек и замеров.
+- Разбор веса, питания, активности, упражнений, воды, привычек и замеров.
 - 3–5 рекомендаций с конкретными цифрами.
 - Итоговая оценка.`;
 }
@@ -1093,7 +1347,8 @@ function collectMonthDataForPrompt() {
     healthyWeight: hw ? fmtKg(hw.avg) : null,
     calorieNorm: computeCalorieNorm(p), waterNorm: computeWaterNorm(p),
     weights: filterMonth(p.weights), meals: filterMonth(p.meals), activities: filterMonth(p.activities),
-    habitLog: filterMonth(p.habitLog), habits: p.habits, water: filterMonth(p.water), measurements: filterMonth(p.measurements)
+    habitLog: filterMonth(p.habitLog), habits: p.habits, water: filterMonth(p.water),
+    measurements: filterMonth(p.measurements), exercises: filterMonth(p.exercises)
   };
 }
 
