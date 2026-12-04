@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Трекер здоровья</title>
+<style>
+  :root {
+    --bg:#f5f5f7; --card-bg:#ffffff; --text:#1d1d1f; --border:#d2d2d7;
+    --accent:#0071e3; --accent-hover:#0077ed; --danger:#ff3b30;
+    --success:#34c759; --warning:#ff9500; --shadow:0 2px 8px rgba(0,0,0,.08);
+    --input-bg:#ffffff; --muted:#6e6e73;
+    --water:#32ade6;
+  }
+  body.dark {
+    --bg:#000; --card-bg:#1c1c1e; --text:#f5f5f7; --border:#38383a;
+    --accent:#0a84ff; --accent-hover:#409cff; --shadow:0 2px 8px rgba(0,0,0,.5);
+    --input-bg:#2c2c2e; --muted:#98989d;
+    --water:#409cff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    background:var(--bg);color:var(--text);padding:16px;min-height:100vh;
+    transition:background .3s,color .3s}
+  .app{max-width:1000px;margin:0 auto}
+
+  .top-bar{display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:20px;flex-wrap:wrap;gap:12px}
+  .profile-switch{display:flex;gap:8px;background:var(--card-bg);
+    padding:4px;border-radius:10px;box-shadow:var(--shadow)}
+  .profile-btn{padding:8px 20px;border:none;border-radius:8px;background:transparent;
+    color:var(--text);font-size:15px;font-weight:500;cursor:pointer;transition:.2s}
+  .profile-btn.active{background:var(--accent);color:#fff}
+  .theme-toggle,.logout-btn{background:var(--card-bg);border:1px solid var(--border);
+    color:var(--text);padding:8px 16px;border-radius:8px;cursor:pointer;font-size:14px;
+    box-shadow:var(--shadow)}
+  .logout-btn{border-color:var(--danger);color:var(--danger)}
+
+  .card{background:var(--card-bg);border-radius:12px;padding:20px;
+    margin-bottom:16px;box-shadow:var(--shadow)}
+  .card h3{margin-bottom:12px;font-size:17px}
+  .section-header{display:flex;justify-content:space-between;align-items:center;
+    gap:8px;flex-wrap:wrap;margin-bottom:8px}
+
+  .btn{padding:9px 18px;border:none;border-radius:8px;font-size:14px;font-weight:500;
+    cursor:pointer;transition:.2s}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:var(--accent-hover)}
+  .btn-secondary{background:var(--card-bg);color:var(--text);border:1px solid var(--border)}
+  .btn-success{background:var(--success);color:#fff}
+  .btn-danger{background:var(--danger);color:#fff}
+  .btn-water{background:var(--water);color:#fff}
+  .btn-sm{padding:4px 10px;font-size:12px;border-radius:6px}
+  .action-buttons{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+
+  input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--border);
+    border-radius:8px;background:var(--input-bg);color:var(--text);font-size:14px}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  label{display:block;font-size:13px;margin-bottom:4px;opacity:.8}
+
+  details.section{background:var(--card-bg);border-radius:12px;margin-bottom:16px;
+    box-shadow:var(--shadow);overflow:hidden}
+  details.section > summary{list-style:none;cursor:pointer;padding:16px 20px;
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:17px;font-weight:600;user-select:none}
+  details.section > summary::-webkit-details-marker{display:none}
+  details.section > summary::after{content:'▸';font-size:18px;opacity:.6;
+    transition:transform .2s;display:inline-block}
+  details.section[open] > summary::after{transform:rotate(90deg)}
+  details.section .body{padding:0 20px 20px}
+
+  .weight-big{font-size:42px;font-weight:700;text-align:center;margin:8px 0}
+  .weight-big small{font-size:16px;opacity:.6;font-weight:400}
+  .range-bar{position:relative;height:14px;background:var(--border);border-radius:7px;
+    overflow:visible;margin:18px 0 26px}
+  .range-fill{position:absolute;top:0;bottom:0;border-radius:7px;
+    background:linear-gradient(90deg,var(--warning),var(--success),var(--warning))}
+  .range-marker{position:absolute;top:-4px;width:4px;height:22px;background:var(--accent);
+    border-radius:2px;transform:translateX(-50%)}
+  .range-labels{position:absolute;top:18px;left:0;right:0;display:flex;
+    justify-content:space-between;font-size:11px;opacity:.7}
+
+  /* NEW: BMI цветовая шкала */
+  .bmi-block{display:flex;align-items:center;gap:18px;margin:14px 0 6px;flex-wrap:wrap}
+  .bmi-value{font-size:46px;font-weight:700;line-height:1}
+  .bmi-category{font-size:14px;font-weight:600;margin-top:2px}
+  .bmi-scale{position:relative;flex:1;min-width:220px;height:18px;border-radius:9px;overflow:visible;
+    background:linear-gradient(90deg,
+      #5ac8fa 0%, #5ac8fa 18%,
+      #34c759 18%, #34c759 45%,
+      #ffcc00 45%, #ffcc00 70%,
+      #ff9500 70%, #ff9500 85%,
+      #ff3b30 85%, #ff3b30 100%);}
+  .bmi-marker{position:absolute;top:-5px;width:6px;height:28px;background:#fff;
+    border:2px solid #1d1d1f;border-radius:3px;transform:translateX(-50%);
+    box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .3s}
+  body.dark .bmi-marker{border-color:#f5f5f7}
+  .bmi-scale-labels{display:flex;justify-content:space-between;font-size:10px;
+    opacity:.65;margin-top:16px}
+  .bmi-reco{font-size:12px;opacity:.75;margin-top:8px}
+
+  .formula-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+    gap:10px;margin-top:14px}
+  .formula-item{background:var(--bg);padding:10px 12px;border-radius:8px;font-size:13px}
+  .formula-item b{display:block;font-size:15px;margin-top:2px}
+
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+    gap:12px;margin-top:12px}
+  .stat-item{background:var(--bg);padding:14px;border-radius:8px;text-align:center}
+  .stat-label{font-size:12px;opacity:.7;margin-bottom:4px}
+  .stat-value{font-size:20px;font-weight:700}
+
+  .log-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .log-row{display:flex;align-items:center;gap:10px;background:var(--bg);
+    padding:9px 12px;border-radius:8px;flex-wrap:wrap;font-size:14px}
+  .log-row .grow{flex:1;min-width:120px}
+  .log-row .muted{font-size:12px;opacity:.65}
+
+  .habit-chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);
+    padding:6px 12px;border-radius:20px;font-size:13px;cursor:pointer;
+    border:2px solid transparent;transition:.2s;user-select:none}
+  .habit-chip.done{border-color:var(--success);background:rgba(52,199,89,.12)}
+
+  .water-bar{height:16px;background:var(--border);border-radius:8px;overflow:hidden;margin:12px 0 6px}
+  .water-fill{height:100%;background:linear-gradient(90deg,#64b5f6,var(--water));
+    border-radius:8px;transition:width .3s}
+  .water-quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
+    justify-content:center;align-items:center;z-index:100}
+  .modal-overlay.show{display:flex}
+  .modal{background:var(--card-bg);border-radius:14px;padding:24px;width:90%;
+    max-width:460px;box-shadow:0 8px 30px rgba(0,0,0,.3);max-height:90vh;overflow-y:auto}
+  .modal h3{margin-bottom:16px;font-size:18px}
+  .modal input,.modal select,.modal textarea{margin-bottom:14px}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+
+  .auth-screen{display:flex;justify-content:center;align-items:center;min-height:80vh}
+  .auth-box{background:var(--card-bg);padding:32px;border-radius:14px;
+    box-shadow:var(--shadow);width:100%;max-width:400px}
+  .auth-box h2{margin-bottom:20px;text-align:center}
+  .auth-box input{margin-bottom:14px}
+  .auth-box button{width:100%}
+  .auth-error{color:var(--danger);font-size:13px;margin-bottom:12px;display:none}
+  .loading{text-align:center;padding:60px;opacity:.6}
+  .empty-state{text-align:center;padding:24px;opacity:.5;font-size:14px}
+  .muted{opacity:.6;font-size:12px}
+  .svg-chart{width:100%;height:120px;margin-top:10px}
+</style>
+</head>
+<body>
+
+<div id="authScreen" class="auth-screen" style="display:none;">
+  <div class="auth-box">
+    <h2>💚 Вход в трекер здоровья</h2>
+    <div class="auth-error" id="authError"></div>
+    <input type="email" id="loginEmail" placeholder="Email" autocomplete="username">
+    <input type="password" id="loginPassword" placeholder="Пароль" autocomplete="current-password">
+    <button class="btn btn-primary" id="btnLogin">Войти</button>
+  </div>
+</div>
+
+<div id="loadingScreen" class="loading" style="display:none;">Загрузка данных...</div>
+
+<div class="app" id="mainApp" style="display:none;">
+  <div class="top-bar">
+    <div class="profile-switch">
+      <button class="profile-btn active" data-profile="mark">Марк</button>
+      <button class="profile-btn" data-profile="angelica">Анжелика</button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="theme-toggle" id="themeToggle">🌙 Тёмная тема</button>
+      <button class="logout-btn" id="btnLogout">Выйти</button>
+    </div>
+  </div>
+
+  <div class="action-buttons">
+    <button class="btn btn-primary" id="btnProfileSetup">⚙️ Профиль (рост/возраст/пол)</button>
+    <button class="btn btn-success" id="btnQuickWeight">⚖️ Записать вес</button>
+    <button class="btn btn-secondary" id="btnExport">📤 Экспорт для анализа</button>
+    <button class="btn btn-secondary" id="btnShowPrompt">📋 Показать промт</button>
+  </div>
+
+  <div class="card" style="padding:14px 20px;background:var(--bg);border:1px dashed var(--border);">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div style="font-size:13px;opacity:.8;">
+        💡 <strong>Как получить анализ:</strong> нажми «Экспорт для анализа» — в буфер обмена скопируется готовый промт с твоими данными за выбранный месяц для ИИ-эксперта.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <h3>🎯 Здоровый вес</h3>
+      <span class="muted" id="profileSummary">Профиль не заполнен</span>
+    </div>
+    <div class="weight-big" id="idealWeightBig">— <small>кг</small></div>
+    <div class="range-bar" id="rangeBar" style="display:none;">
+      <div class="range-fill" id="rangeFill"></div>
+      <div class="range-marker" id="rangeMarker"></div>
+      <div class="range-labels">
+        <span id="rangeMinLabel">—</span>
+        <span id="rangeMaxLabel">—</span>
+      </div>
+    </div>
+
+    <!-- BMI калькулятор -->
+    <div class="bmi-block">
+      <div>
+        <div class="bmi-value" id="bmiValue">—</div>
+        <div class="bmi-category" id="bmiCategory">—</div>
+      </div>
+      <div style="flex:1;min-width:220px;">
+        <div class="bmi-scale">
+          <div class="bmi-marker" id="bmiMarker" style="left:0;display:none;"></div>
+        </div>
+        <div class="bmi-scale-labels">
+          <span>16</span><span>18.5</span><span>25</span><span>30</span><span>35</span><span>40</span>
+        </div>
+      </div>
+    </div>
+    <div class="bmi-reco" id="bmiReco"></div>
+
+    <div class="formula-grid" id="formulaGrid"></div>
+  </div>
+
+  <details class="section" open>
+    <summary>⚖️ Трекер веса</summary>
+    <div class="body">
+      <div class="stat-grid">
+        <div class="stat-item"><div class="stat-label">Текущий вес</div>
+          <div class="stat-value" id="curWeight">—</div></div>
+        <div class="stat-item"><div class="stat-label">Цель</div>
+          <div class="stat-value" id="goalWeight">—</div></div>
+        <div class="stat-item"><div class="stat-label">Изменение за месяц</div>
+          <div class="stat-value" id="monthDelta">—</div></div>
+      </div>
+      <div class="svg-chart" id="weightChart"></div>
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+        <button class="btn btn-primary" id="btnAddWeight">+ Записать вес</button>
+      </div>
+      <div class="log-list" id="weightLog"></div>
+    </div>
+  </details>
+
+  <details class="section" open>
+    <summary>🍽️ Питание и калории</summary>
+    <div class="body">
+      <div class="stat-grid">
+        <div class="stat-item"><div class="stat-label">Калории сегодня</div>
+          <div class="stat-value" id="todayCalories">0</div></div>
+        <div class="stat-item"><div class="stat-label">Норма (по формуле)</div>
+          <div class="stat-value" id="calorieNorm">—</div></div>
+        <div class="stat-item"><div class="stat-label">Среднее за месяц</div>
+          <div class="stat-value" id="avgCalories">—</div></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+        <button class="btn btn-primary" id="btnAddMeal">+ Добавить приём пищи</button>
+      </div>
+      <div class="log-list" id="mealLog"></div>
+    </div>
+  </details>
+
+  <details class="section" open>
+    <summary>💧 Норма воды</summary>
+    <div class="body">
+      <div class="stat-grid">
+        <div class="stat-item"><div class="stat-label">Выпито сегодня</div>
+          <div class="stat-value" id="waterToday">0 мл</div></div>
+        <div class="stat-item"><div class="stat-label">Норма</div>
+          <div class="stat-value" id="waterNorm">—</div></div>
+        <div class="stat-item"><div class="stat-label">Среднее за месяц</div>
+          <div class="stat-value" id="waterAvg">—</div></div>
+      </div>
+      <div class="water-bar"><div class="water-fill" id="waterFill" style="width:0%"></div></div>
+      <div class="muted" id="waterProgressLabel">—</div>
+      <div class="water-quick">
+        <button class="btn btn-water btn-sm" onclick="addWater(250)">+250 мл</button>
+        <button class="btn btn-water btn-sm" onclick="addWater(500)">+500 мл</button>
+        <button class="btn btn-water btn-sm" onclick="addWater(750)">+750 мл</button>
+        <button class="btn btn-secondary btn-sm" onclick="openWaterManual()">Другой объём…</button>
+      </div>
+      <div class="log-list" id="waterLog"></div>
+    </div>
+  </details>
+
+  <details class="section">
+    <summary>📏 Замеры тела</summary>
+    <div class="body">
+      <div class="stat-grid">
+        <div class="stat-item"><div class="stat-label">Грудь</div>
+          <div class="stat-value" id="measChest">—</div></div>
+        <div class="stat-item"><div class="stat-label">Талия</div>
+          <div class="stat-value" id="measWaist">—</div></div>
+        <div class="stat-item"><div class="stat-label">Бёдра</div>
+          <div class="stat-value" id="measHips">—</div></div>
+      </div>
+      <div class="muted" id="measDelta" style="margin-top:8px;">—</div>
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+        <button class="btn btn-primary" id="btnAddMeasurement">+ Добавить замер</button>
+      </div>
+      <div class="log-list" id="measurementLog"></div>
+    </div>
+  </details>
+
+  <details class="section">
+    <summary>✅ Полезные привычки</summary>
+    <div class="body">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;" id="habitChips"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" id="btnAddHabit">+ Привычка</button>
+      </div>
+      <div class="muted" style="margin-top:10px;" id="habitStats">—</div>
+    </div>
+  </details>
+
+  <details class="section">
+    <summary>🏃 Физическая активность</summary>
+    <div class="body">
+      <div class="stat-grid">
+        <div class="stat-item"><div class="stat-label">Минут сегодня</div>
+          <div class="stat-value" id="todayMinutes">0</div></div>
+        <div class="stat-item"><div class="stat-label">Минут за месяц</div>
+          <div class="stat-value" id="monthMinutes">0</div></div>
+        <div class="stat-item"><div class="stat-label">Сожжено ккал (месяц)</div>
+          <div class="stat-value" id="monthBurned">0</div></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+        <button class="btn btn-primary" id="btnAddActivity">+ Добавить активность</button>
+      </div>
+      <div class="log-list" id="activityLog"></div>
+    </div>
+  </details>
+
+  <div class="card">
+    <div class="section-header">
+      <h3>📊 Статистика за месяц</h3>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-secondary btn-sm" id="prevMonth">←</button>
+        <span id="monthLabel" style="font-weight:600;font-size:14px;"></span>
+        <button class="btn btn-secondary btn-sm" id="nextMonth">→</button>
+      </div>
+    </div>
+    <div id="monthStatsContent"></div>
+  </div>
+</div>
+
+<!-- Модалки -->
+<div class="modal-overlay" id="profileModal">
+  <div class="modal">
+    <h3>⚙️ Профиль здоровья</h3>
+    <label>Пол</label>
+    <select id="pGender">
+      <option value="male">Мужской</option>
+      <option value="female">Женский</option>
+    </select>
+    <label>Возраст (лет)</label>
+    <input type="number" id="pAge" min="10" max="100" placeholder="30">
+    <label>Рост (см)</label>
+    <input type="number" id="pHeight" min="100" max="250" placeholder="175">
+    <label>Текущий вес (кг)</label>
+    <input type="number" id="pWeight" min="20" max="300" step="0.1" placeholder="75">
+    <label>Целевой вес (кг, необязательно)</label>
+    <input type="number" id="pGoal" min="20" max="300" step="0.1" placeholder="70">
+    <label>Уровень активности</label>
+    <select id="pActivity">
+      <option value="1.2">Минимальный (сидячий)</option>
+      <option value="1.375" selected>Слабый (1–3 тренировки)</option>
+      <option value="1.55">Средний (3–5 тренировок)</option>
+      <option value="1.725">Высокий (6–7 тренировок)</option>
+      <option value="1.9">Очень высокий (физ. работа)</option>
+    </select>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('profileModal')">Отмена</button>
+      <button class="btn btn-primary" id="confirmProfile">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="weightModal">
+  <div class="modal">
+    <h3>⚖️ Записать вес</h3>
+    <label>Дата</label>
+    <input type="date" id="wDate">
+    <label>Вес (кг)</label>
+    <input type="number" id="wWeight" min="20" max="300" step="0.1" placeholder="75.5">
+    <label>Заметка</label>
+    <input type="text" id="wNote" placeholder="Утром натощак">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('weightModal')">Отмена</button>
+      <button class="btn btn-primary" id="confirmWeight">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="mealModal">
+  <div class="modal">
+    <h3>🍽️ Приём пищи</h3>
+    <label>Дата</label>
+    <input type="date" id="mDate">
+    <label>Название</label>
+    <input type="text" id="mName" placeholder="Овсянка с ягодами">
+    <label>Калории (ккал)</label>
+    <input type="number" id="mCal" min="0" placeholder="350">
+    <label>Белки / Жиры / Углеводы (г, через пробел)</label>
+    <input type="text" id="mMacros" placeholder="12 8 55">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('mealModal')">Отмена</button>
+      <button class="btn btn-primary" id="confirmMeal">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="waterModal">
+  <div class="modal">
+    <h3>💧 Добавить воду</h3>
+    <label>Объём (мл)</label>
+    <input type="number" id="waterManual" min="1" placeholder="300">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('waterModal')">Отмена</button>
+      <button class="btn btn-water" id="confirmWater">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="measurementModal">
+  <div class="modal">
+    <h3>📏 Замеры тела</h3>
+    <label>Дата</label>
+    <input type="date" id="msDate">
+    <label>Грудь (см)</label>
+    <input type="number" id="msChest" min="0" step="0.1" placeholder="100">
+    <label>Талия (см)</label>
+    <input type="number" id="msWaist" min="0" step="0.1" placeholder="80">
+    <label>Бёдра (см)</label>
+    <input type="number" id="msHips" min="0" step="0.1" placeholder="95">
+    <label>Заметка (необязательно)</label>
+    <input type="text" id="msNote" placeholder="Утром, натощак">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('measurementModal')">Отмена</button>
+      <button class="btn btn-primary" id="confirmMeasurement">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="habitModal">
+  <div class="modal">
+    <h3>✅ Новая привычка</h3>
+    <label>Название</label>
+    <input type="text" id="hName" placeholder="Пить 2 л воды">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('habitModal')">Отмена</button>
+      <button class="btn btn-primary" id="confirmHabit">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="activityModal">
+  <div class="modal">
+    <h3>🏃 Активность</h3>
+    <label>Дата</label>
+    <input type="date" id="aDate">
+    <label>Тип</label>
+    <select id="aType">
+      <option value="Ходьба">Ходьба</option>
+      <option value="Бег">Бег</option>
+      <option value="Велосипед">Велосипед</option>
+      <option value="Плавание">Плавание</option>
+      <option value="Силовая">Силовая</option>
+      <option value="Йога">Йога</option>
+      <option value="Другое">Другое</option>
+    </select>
+    <label>Длительность (мин)</label>
+    <input type="number" id="aMinutes" min="1" placeholder="45">
+    <label>Сожжено ккал (если известно)</label>
+    <input type="number" id="aCal" min="0" placeholder="300">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('activityModal')">Отмена</button>
+      <button class="btn btn-primary" id="confirmActivity">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="promptModal">
+  <div class="modal" style="max-width:650px;">
+    <h3>📋 Промт для ИИ-эксперта</h3>
+    <textarea id="promptPreview" rows="16" style="width:100%;font-size:12px;font-family:monospace;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);" readonly></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('promptModal')">Закрыть</button>
+      <button class="btn btn-primary" id="btnCopyPrompt">Копировать</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBKgaGslREpP4kqyu_hcOw5xdQSvGyCdqM",
+  authDomain: "family-budget-a1fe6.firebaseapp.com",
+  projectId: "family-budget-a1fe6",
+  storageBucket: "family-budget-a1fe6.firebasestorage.app",
+  messagingSenderId: "1007435384092",
+  appId: "1:1007435384092:web:53ec4af7edee772ce526d9"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const EMAIL_TO_PROFILE = {
+  "kramdogvein@gmail.com": "mark",
+  "moonlight.sss1711@gmail.com": "angelica"
+};
+
+const defaultProfile = () => ({
+  gender: 'male', age: 30, height: 175, activity: 1.375, goalWeight: null,
+  habits: [], weights: {}, meals: {}, habitLog: {}, activities: {}, water: {}, measurements: {}
+});
+
+const state = {
+  currentProfile: 'mark', theme: 'light', monthCursor: new Date(),
+  data: { mark: defaultProfile(), angelica: defaultProfile() },
+  currentUser: null, saveTimers: {}
+};
+
+const pad = n => String(n).padStart(2, '0');
+const dateKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const monthKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+const todayKey = () => dateKey(new Date());
+const fmtKg = n => (Math.round(n*10)/10).toFixed(1);
+
+function getProfile() { return state.data[state.currentProfile]; }
+
+function computeHealthyWeight(p) {
+  const { height, age, gender } = p;
+  if (!height || !age) return null;
+  const male = gender === 'male';
+  const h2 = (height / 100) ** 2;
+  const bmiMin = 18.5 * h2, bmiMax = 24.9 * h2, bmiMid = (bmiMin + bmiMax) / 2;
+  let broca = male ? height - 100 : height - 110;
+  if (age >= 50) broca *= 0.95; else if (age >= 40) broca *= 0.97;
+  const lorenz = male ? (height - 100) - (height - 150) / 4 : (height - 100) - (height - 150) / 2.5;
+  const inches = height / 2.54;
+  const devine = male ? 50 + 2.3 * (inches - 60) : 45.5 + 2.3 * (inches - 60);
+  const avg = (bmiMid + broca + lorenz + devine) / 4;
+  return { bmiMin, bmiMax, bmiMid, broca, lorenz, devine, avg,
+    rangeMin: Math.min(bmiMin, broca, lorenz, devine),
+    rangeMax: Math.max(bmiMax, broca, lorenz, devine) };
+}
+
+function computeBMI(p) {
+  const w = latestWeight(p) || p.goalWeight;
+  const h = p.height;
+  if (!w || !h) return null;
+  const bmi = w / ((h / 100) ** 2);
+  let cat, color, reco;
+  if (bmi < 16) { cat = 'Выраженный недостаток'; color = 'var(--danger)'; reco = 'Критически низкий вес. Нужна консультация врача и постепенный набор массы.'; }
+  else if (bmi < 18.5) { cat = 'Недостаток веса'; color = '#5ac8fa'; reco = 'Ниже нормы. Добавь калорий и белка, силовые тренировки помогут набрать качественную массу.'; }
+  else if (bmi < 25) { cat = 'Норма'; color = 'var(--success)'; reco = 'Вес в здоровом диапазоне. Поддерживай режим питания и активности.'; }
+  else if (bmi < 30) { cat = 'Избыток веса'; color = '#ffcc00'; reco = 'Умеренный избыток. Небольшой дефицит калорий (300–500 ккал) и больше ходьбы.'; }
+  else if (bmi < 35) { cat = 'Ожирение I'; color = '#ff9500'; reco = 'Ожирение I степени. Рекомендуется устойчивый дефицит и консультация нутрициолога.'; }
+  else if (bmi < 40) { cat = 'Ожирение II'; color = 'var(--danger)'; reco = 'Ожирение II степени. Высокий риск метаболических осложнений — обратись к врачу.'; }
+  else { cat = 'Ожирение III'; color = 'var(--danger)'; reco = 'Ожирение III степени. Обязательна медицинская поддержка.'; }
+  return { bmi, cat, color, reco };
+}
+
+function computeCalorieNorm(p) {
+  const { gender, age, height, activity } = p;
+  if (!height || !age) return null;
+  const w = latestWeight(p) || p.goalWeight;
+  if (!w) return null;
+  const bmr = gender === 'male' ? 10*w + 6.25*height - 5*age + 5 : 10*w + 6.25*height - 5*age - 161;
+  return Math.round(bmr * (activity || 1.375));
+}
+
+function latestWeight(p) {
+  const keys = Object.keys(p.weights).sort();
+  if (!keys.length) return null;
+  return p.weights[keys[keys.length - 1]].weight;
+}
+
+function computeWaterNorm(p) {
+  const w = latestWeight(p) || p.goalWeight;
+  if (!w) return null;
+  let base = w * 30;
+  if (p.activity >= 1.55) base *= 1.1;
+  if (p.activity >= 1.725) base *= 1.15;
+  return Math.round(base / 50) * 50;
+}
+
+function getWater(dateK) { return getProfile().water[dateK]?.ml || 0; }
+
+function scheduleSaveMain() {
+  const profileKey = state.currentProfile;
+  const timerKey = `main_${profileKey}`;
+  if (state.saveTimers[timerKey]) clearTimeout(state.saveTimers[timerKey]);
+  state.saveTimers[timerKey] = setTimeout(async () => {
+    if (!state.currentUser) return;
+    const p = state.data[profileKey];
+    try {
+      await setDoc(doc(db, 'health', profileKey), {
+        gender: p.gender, age: p.age, height: p.height,
+        activity: p.activity, goalWeight: p.goalWeight, habits: p.habits
+      }, { merge: true });
+    } catch (e) { console.error('save main:', e); }
+  }, 600);
+}
+
+function scheduleSaveSub(sub, key, data) {
+  const profileKey = state.currentProfile;
+  const timerKey = `${sub}_${profileKey}_${key}`;
+  if (state.saveTimers[timerKey]) clearTimeout(state.saveTimers[timerKey]);
+  state.saveTimers[timerKey] = setTimeout(async () => {
+    if (!state.currentUser) return;
+    try {
+      const ref = doc(db, 'health', profileKey, sub, key);
+      if (data === null) await deleteDoc(ref);
+      else await setDoc(ref, data);
+    } catch (e) { console.error('save sub:', e); }
+  }, 600);
+}
+
+async function loadProfile(profileKey) {
+  const p = state.data[profileKey];
+  Object.assign(p, defaultProfile());
+  try {
+    const snap = await getDoc(doc(db, 'health', profileKey));
+    if (snap.exists()) {
+      const d = snap.data();
+      p.gender = d.gender || 'male'; p.age = d.age || 30; p.height = d.height || 175;
+      p.activity = d.activity || 1.375; p.goalWeight = d.goalWeight ?? null; p.habits = d.habits || [];
+    } else {
+      await setDoc(doc(db, 'health', profileKey), {
+        gender: p.gender, age: p.age, height: p.height, activity: p.activity, goalWeight: null, habits: []
+      });
+    }
+    const loadSub = async (sub, target) => {
+      const s = await getDocs(collection(db, 'health', profileKey, sub));
+      s.forEach(d => { target[d.id] = d.data(); });
+    };
+    await Promise.all([
+      loadSub('weights', p.weights), loadSub('meals', p.meals),
+      loadSub('habitLog', p.habitLog), loadSub('activities', p.activities),
+      loadSub('water', p.water), loadSub('measurements', p.measurements)
+    ]);
+  } catch (e) { console.error('loadProfile:', e); alert('Ошибка загрузки. Проверь правила Firestore.'); }
+}
+
+function renderAll() {
+  renderProfileCard(); renderWeights(); renderMeals(); renderWater();
+  renderMeasurements(); renderHabits(); renderActivities(); renderMonthStats();
+}
+
+function renderProfileCard() {
+  const p = getProfile();
+  // BMI
+  const bmi = computeBMI(p);
+  const bmiValEl = document.getElementById('bmiValue');
+  const bmiCatEl = document.getElementById('bmiCategory');
+  const bmiMarker = document.getElementById('bmiMarker');
+  const bmiReco = document.getElementById('bmiReco');
+  if (!bmi) {
+    bmiValEl.textContent = '—'; bmiCatEl.textContent = '—';
+    bmiCatEl.style.color = 'var(--muted)'; bmiMarker.style.display = 'none';
+    bmiReco.textContent = 'Добавь вес и рост, чтобы увидеть ИМТ.';
+  } else {
+    bmiValEl.textContent = bmi.bmi.toFixed(1);
+    bmiCatEl.textContent = bmi.cat; bmiCatEl.style.color = bmi.color;
+    const pct = Math.min(100, Math.max(0, ((bmi.bmi - 16) / (40 - 16)) * 100));
+    bmiMarker.style.left = pct + '%'; bmiMarker.style.display = 'block';
+    bmiReco.textContent = bmi.reco;
+  }
+  // здоровый вес
+  const hw = computeHealthyWeight(p);
+  document.getElementById('profileSummary').textContent = p.height
+    ? `${p.gender === 'male' ? 'М' : 'Ж'} · ${p.age} лет · ${p.height} см · активность ×${p.activity}`
+    : 'Профиль не заполнен';
+  const big = document.getElementById('idealWeightBig');
+  const grid = document.getElementById('formulaGrid');
+  const bar = document.getElementById('rangeBar');
+  if (!hw) {
+    big.innerHTML = '— <small>кг</small>';
+    grid.innerHTML = '<div class="muted">Заполни рост и возраст, чтобы увидеть рекомендации.</div>';
+    bar.style.display = 'none'; return;
+  }
+  big.innerHTML = `${fmtKg(hw.avg)} <small>кг</small>`;
+  grid.innerHTML = `
+    <div class="formula-item">ИМТ 18.5–24.9<b>${fmtKg(hw.bmiMin)}–${fmtKg(hw.bmiMax)} кг</b></div>
+    <div class="formula-item">Брок<b>${fmtKg(hw.broca)} кг</b></div>
+    <div class="formula-item">Лоренц<b>${fmtKg(hw.lorenz)} кг</b></div>
+    <div class="formula-item">Devine<b>${fmtKg(hw.devine)} кг</b></div>`;
+  bar.style.display = 'block';
+  const min = hw.rangeMin, max = hw.rangeMax;
+  document.getElementById('rangeMinLabel').textContent = fmtKg(min) + ' кг';
+  document.getElementById('rangeMaxLabel').textContent = fmtKg(max) + ' кг';
+  const fill = document.getElementById('rangeFill');
+  fill.style.left = Math.max(0, ((hw.bmiMin - min) / (max - min)) * 100) + '%';
+  fill.style.right = Math.max(0, 100 - ((hw.bmiMax - min) / (max - min)) * 100) + '%';
+  const cur = latestWeight(p);
+  const marker = document.getElementById('rangeMarker');
+  if (cur) {
+    marker.style.left = Math.min(100, Math.max(0, ((cur - min) / (max - min)) * 100)) + '%';
+    marker.style.display = 'block';
+  } else marker.style.display = 'none';
+}
+
+function renderWeights() {
+  const p = getProfile(); const cur = latestWeight(p);
+  document.getElementById('curWeight').textContent = cur ? fmtKg(cur) + ' кг' : '—';
+  document.getElementById('goalWeight').textContent = p.goalWeight ? fmtKg(p.goalWeight) + ' кг' : '—';
+  const mk = monthKey(state.monthCursor);
+  const monthKeys = Object.keys(p.weights).filter(k => k.startsWith(mk)).sort();
+  let delta = '—';
+  if (monthKeys.length >= 2) {
+    const first = p.weights[monthKeys[0]].weight, last = p.weights[monthKeys[monthKeys.length-1]].weight;
+    delta = (last-first > 0 ? '+' : '') + fmtKg(last-first) + ' кг';
+  }
+  document.getElementById('monthDelta').textContent = delta;
+  const chart = document.getElementById('weightChart');
+  if (!monthKeys.length) chart.innerHTML = '<div class="empty-state">Нет записей за этот месяц</div>';
+  else chart.innerHTML = buildSparkline(monthKeys.map(k => p.weights[k].weight));
+  const allKeys = Object.keys(p.weights).sort().reverse().slice(0, 15);
+  const log = document.getElementById('weightLog');
+  log.innerHTML = allKeys.length ? allKeys.map(k => {
+    const w = p.weights[k];
+    return `<div class="log-row"><div class="grow"><b>${fmtKg(w.weight)} кг</b> <span class="muted">${k}</span>${w.note?`<div class="muted">${w.note}</div>`:''}</div><button class="btn btn-danger btn-sm" onclick="delWeight('${k}')">🗑</button></div>`;
+  }).join('') : '<div class="empty-state">Записей нет</div>';
+}
+
+function buildSparkline(values) {
+  const w = 500, h = 100, p = 10;
+  const min = Math.min(...values) - 1, max = Math.max(...values) + 1, range = max - min || 1;
+  const stepX = (w - p*2) / Math.max(1, values.length - 1);
+  const pts = values.map((v, i) => `${(p + i*stepX).toFixed(1)},${(p + (h-p*2)*(1-(v-min)/range)).toFixed(1)}`).join(' ');
+  const circles = values.map((v, i) => `<circle cx="${(p+i*stepX).toFixed(1)}" cy="${(p+(h-p*2)*(1-(v-min)/range)).toFixed(1)}" r="3" fill="var(--accent)"/>`).join('');
+  return `<svg class="svg-chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2"/>${circles}</svg>`;
+}
+
+function renderMeals() {
+  const p = getProfile(); const tk = todayKey();
+  document.getElementById('todayCalories').textContent = (p.meals[tk]||[]).reduce((s,m)=>s+(m.cal||0),0);
+  document.getElementById('calorieNorm').textContent = (computeCalorieNorm(p)||'—') + (computeCalorieNorm(p)?' ккал':'');
+  const mk = monthKey(state.monthCursor);
+  let total=0, n=0;
+  Object.keys(p.meals).filter(k=>k.startsWith(mk)).forEach(k => {
+    if (p.meals[k].length) { total += p.meals[k].reduce((s,m)=>s+(m.cal||0),0); n++; }
+  });
+  document.getElementById('avgCalories').textContent = n ? Math.round(total/n)+' ккал' : '—';
+  const all = [];
+  Object.keys(p.meals).sort().reverse().slice(0,15).forEach(k => p.meals[k].forEach(m => all.push({...m,date:k})));
+  document.getElementById('mealLog').innerHTML = all.length ? all.map(m => `
+    <div class="log-row"><div class="grow"><b>${m.name}</b><div class="muted">${m.cal} ккал${m.p||m.f||m.c?` · Б${m.p||0} Ж${m.f||0} У${m.c||0}`:''} · ${m.date}</div></div><button class="btn btn-danger btn-sm" onclick="delMeal('${m.date}','${m.id}')">🗑</button></div>`).join('') : '<div class="empty-state">Приёмов пищи ещё нет</div>';
+}
+
+function renderWater() {
+  const p = getProfile(); const tk = todayKey(); const today = getWater(tk);
+  const norm = computeWaterNorm(p); const mk = monthKey(state.monthCursor);
+  document.getElementById('waterToday').textContent = today + ' мл';
+  document.getElementById('waterNorm').textContent = norm ? norm + ' мл' : '—';
+  const pct = norm ? Math.min(100, (today/norm)*100) : 0;
+  document.getElementById('waterFill').style.width = pct + '%';
+  document.getElementById('waterProgressLabel').textContent = norm ? `${today} из ${norm} мл (${Math.round(pct)}%)` : 'Заполни профиль, чтобы увидеть норму';
+  const keys = Object.keys(p.water).filter(k=>k.startsWith(mk));
+  const avg = keys.length ? Math.round(keys.reduce((s,k)=>s+(p.water[k].ml||0),0)/keys.length) : 0;
+  document.getElementById('waterAvg').textContent = avg ? avg+' мл' : '—';
+  const allKeys = Object.keys(p.water).sort().reverse().slice(0,15);
+  document.getElementById('waterLog').innerHTML = allKeys.length ? allKeys.map(k => `
+    <div class="log-row"><div class="grow"><b>${p.water[k].ml} мл</b> <span class="muted">${k}</span></div><button class="btn btn-danger btn-sm" onclick="delWater('${k}')">🗑</button></div>`).join('') : '<div class="empty-state">Записей воды нет</div>';
+}
+
+function renderMeasurements() {
+  const p = getProfile(); const keys = Object.keys(p.measurements).sort();
+  const last = keys.length ? p.measurements[keys[keys.length-1]] : null;
+  document.getElementById('measChest').textContent = last?.chest ? last.chest+' см' : '—';
+  document.getElementById('measWaist').textContent = last?.waist ? last.waist+' см' : '—';
+  document.getElementById('measHips').textContent = last?.hips ? last.hips+' см' : '—';
+  const mk = monthKey(state.monthCursor);
+  const monthKeys = keys.filter(k=>k.startsWith(mk));
+  const deltaEl = document.getElementById('measDelta');
+  if (monthKeys.length >= 2) {
+    const first = p.measurements[monthKeys[0]], lastM = p.measurements[monthKeys[monthKeys.length-1]];
+    const d = (a,b)=>(a&&b)?((b-a)>0?'+':'')+(b-a).toFixed(1):null;
+    const parts=[];
+    const dC=d(first.chest,lastM.chest), dW=d(first.waist,lastM.waist), dH=d(first.hips,lastM.hips);
+    if(dC)parts.push(`грудь ${dC} см`); if(dW)parts.push(`талия ${dW} см`); if(dH)parts.push(`бёдра ${dH} см`);
+    deltaEl.textContent = parts.length ? 'Δ за месяц: '+parts.join(' · ') : 'Недостаточно данных';
+  } else deltaEl.textContent = 'Записей за этот месяц: '+monthKeys.length;
+  const allKeys = keys.slice().reverse().slice(0,15);
+  document.getElementById('measurementLog').innerHTML = allKeys.length ? allKeys.map(k => {
+    const m = p.measurements[k]; const parts=[];
+    if(m.chest)parts.push(`грудь ${m.chest}`); if(m.waist)parts.push(`талия ${m.waist}`); if(m.hips)parts.push(`бёдра ${m.hips}`);
+    return `<div class="log-row"><div class="grow"><b>${parts.join(' · ')||'—'}</b> <span class="muted">см · ${k}</span>${m.note?`<div class="muted">${m.note}</div>`:''}</div><button class="btn btn-danger btn-sm" onclick="delMeasurement('${k}')">🗑</button></div>`;
+  }).join('') : '<div class="empty-state">Замеров ещё нет</div>';
+}
+
+function renderHabits() {
+  const p = getProfile(); const tk = todayKey(); const done = p.habitLog[tk]||[];
+  document.getElementById('habitChips').innerHTML = p.habits.length
+    ? p.habits.map(h=>`<span class="habit-chip ${done.includes(h)?'done':''}" onclick="toggleHabit('${h.replace(/'/g,"\\'")}')">${done.includes(h)?'✅':'⬜'} ${h} <span style="opacity:.5;font-size:11px;" onclick="event.stopPropagation();removeHabit('${h.replace(/'/g,"\\'")}')">✕</span></span>`).join('')
+    : '<div class="empty-state">Добавь привычку — и отмечай выполнение.</div>';
+  const mk = monthKey(state.monthCursor);
+  const [y,m] = mk.split('-').map(Number);
+  const daysInMonth = new Date(y,m,0).getDate();
+  let totalPossible = daysInMonth * p.habits.length, totalDone = 0;
+  Object.keys(p.habitLog).filter(k=>k.startsWith(mk)).forEach(k => totalDone += p.habitLog[k].length);
+  document.getElementById('habitStats').textContent = p.habits.length ? `Выполнено ${totalDone} из ${totalPossible} (${totalPossible?Math.round(totalDone/totalPossible*100):0}%)` : '—';
+}
+
+function renderActivities() {
+  const p = getProfile(); const tk = todayKey();
+  document.getElementById('todayMinutes').textContent = (p.activities[tk]||[]).reduce((s,a)=>s+(a.minutes||0),0);
+  const mk = monthKey(state.monthCursor);
+  let monthMin=0, monthCal=0;
+  Object.keys(p.activities).filter(k=>k.startsWith(mk)).forEach(k => p.activities[k].forEach(a => { monthMin+=a.minutes||0; monthCal+=a.cal||0; }));
+  document.getElementById('monthMinutes').textContent = monthMin;
+  document.getElementById('monthBurned').textContent = monthCal;
+  const all = [];
+  Object.keys(p.activities).sort().reverse().slice(0,15).forEach(k => p.activities[k].forEach(a => all.push({...a,date:k})));
+  document.getElementById('activityLog').innerHTML = all.length ? all.map(a => `
+    <div class="log-row"><div class="grow"><b>${a.type}</b><div class="muted">${a.minutes} мин${a.cal?' · '+a.cal+' ккал':''} · ${a.date}</div></div><button class="btn btn-danger btn-sm" onclick="delActivity('${a.date}','${a.id}')">🗑</button></div>`).join('') : '<div class="empty-state">Активностей ещё нет</div>';
+}
+
+function renderMonthStats() {
+  const p = getProfile(); const d = state.monthCursor; const mk = monthKey(d);
+  const [y,m] = mk.split('-').map(Number);
+  document.getElementById('monthLabel').textContent = d.toLocaleString('ru',{month:'long',year:'numeric'});
+  const monthDays = new Date(y,m,0).getDate();
+  const keys = obj => Object.keys(obj).filter(k=>k.startsWith(mk));
+  const wKeys = keys(p.weights).sort();
+  let wStart=null,wEnd=null,wAvg=null;
+  if (wKeys.length) {
+    wStart=p.weights[wKeys[0]].weight; wEnd=p.weights[wKeys[wKeys.length-1]].weight;
+    wAvg=wKeys.reduce((s,k)=>s+p.weights[k].weight,0)/wKeys.length;
+  }
+  const mealDays = keys(p.meals).filter(k=>p.meals[k].length);
+  const totalCal = mealDays.reduce((s,k)=>s+p.meals[k].reduce((x,m)=>x+(m.cal||0),0),0);
+  const avgCal = mealDays.length ? Math.round(totalCal/mealDays.length) : 0;
+  let minSum=0,calBurned=0,activeDays=0;
+  keys(p.activities).forEach(k => { if(p.activities[k].length){activeDays++; p.activities[k].forEach(a=>{minSum+=a.minutes||0;calBurned+=a.cal||0;});} });
+  const waterKeys = keys(p.water);
+  const waterTotal = waterKeys.reduce((s,k)=>s+(p.water[k].ml||0),0);
+  const waterAvg = waterKeys.length ? Math.round(waterTotal/waterKeys.length) : 0;
+  const waterNorm = computeWaterNorm(p);
+  const waterGoalDays = waterNorm ? waterKeys.filter(k=>(p.water[k].ml||0)>=waterNorm).length : 0;
+  let habitDone=0;
+  keys(p.habitLog).forEach(k=>habitDone+=p.habitLog[k].length);
+  const habitPossible = monthDays * p.habits.length;
+  const measKeys = keys(p.measurements).sort();
+  let measHtml = '';
+  if (measKeys.length) {
+    const first=p.measurements[measKeys[0]], last=p.measurements[measKeys[measKeys.length-1]];
+    const fmt=v=>v?v+' см':'—';
+    const dlt=(a,b)=>(a&&b)?((b-a)>0?'+':'')+(b-a).toFixed(1)+' см':'—';
+    measHtml = `<div class="muted" style="margin-top:12px;">Замеры (${measKeys.length}): грудь ${fmt(last.chest)} (Δ ${dlt(first.chest,last.chest)}) · талия ${fmt(last.waist)} (Δ ${dlt(first.waist,last.waist)}) · бёдра ${fmt(last.hips)} (Δ ${dlt(first.hips,last.hips)})</div>`;
+  }
+  let html = `<div class="stat-grid">
+    <div class="stat-item"><div class="stat-label">Записей веса</div><div class="stat-value">${wKeys.length}</div></div>
+    <div class="stat-item"><div class="stat-label">Средний вес</div><div class="stat-value">${wAvg?fmtKg(wAvg)+' кг':'—'}</div></div>
+    <div class="stat-item"><div class="stat-label">Δ за месяц</div><div class="stat-value">${wStart!=null&&wEnd!=null?(wEnd-wStart>0?'+':'')+fmtKg(wEnd-wStart)+' кг':'—'}</div></div>
+    <div class="stat-item"><div class="stat-label">Ср. калории/день</div><div class="stat-value">${avgCal||'—'}</div></div>
+    <div class="stat-item"><div class="stat-label">Ср. вода/день</div><div class="stat-value">${waterAvg?waterAvg+' мл':'—'}</div></div>
+    <div class="stat-item"><div class="stat-label">Дней с нормой воды</div><div class="stat-value">${waterGoalDays} / ${waterKeys.length||0}</div></div>
+    <div class="stat-item"><div class="stat-label">Активных дней</div><div class="stat-value">${activeDays} / ${monthDays}</div></div>
+    <div class="stat-item"><div class="stat-label">Минут активности</div><div class="stat-value">${minSum}</div></div>
+    <div class="stat-item"><div class="stat-label">Сожжено ккал</div><div class="stat-value">${calBurned}</div></div>
+    <div class="stat-item"><div class="stat-label">Привычки</div><div class="stat-value">${habitDone}/${habitPossible}</div></div>
+  </div><div class="muted" style="margin-top:12px;">Записей питания: ${mealDays.length} дн. · Суммарно ${totalCal.toLocaleString('ru')} ккал</div>`;
+  if (wKeys.length >= 2) html += `<div style="margin-top:14px;"><div class="muted" style="margin-bottom:4px;">Динамика веса</div>${buildSparkline(wKeys.map(k=>p.weights[k].weight))}</div>`;
+  html += measHtml;
+  document.getElementById('monthStatsContent').innerHTML = html;
+}
+
+// ===== Действия =====
+window.openModal = id => document.getElementById(id).classList.add('show');
+window.closeModal = id => document.getElementById(id).classList.remove('show');
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('show'); }));
+
+document.getElementById('btnProfileSetup').addEventListener('click', () => {
+  const p = getProfile();
+  document.getElementById('pGender').value = p.gender;
+  document.getElementById('pAge').value = p.age || '';
+  document.getElementById('pHeight').value = p.height || '';
+  document.getElementById('pWeight').value = latestWeight(p) || '';
+  document.getElementById('pGoal').value = p.goalWeight || '';
+  document.getElementById('pActivity').value = p.activity;
+  openModal('profileModal');
+});
+document.getElementById('confirmProfile').addEventListener('click', () => {
+  const p = getProfile();
+  p.gender = document.getElementById('pGender').value;
+  p.age = Number(document.getElementById('pAge').value) || null;
+  p.height = Number(document.getElementById('pHeight').value) || null;
+  p.activity = Number(document.getElementById('pActivity').value) || 1.375;
+  p.goalWeight = Number(document.getElementById('pGoal').value) || null;
+  const wVal = Number(document.getElementById('pWeight').value);
+  if (wVal > 0) { const tk = todayKey(); p.weights[tk] = { weight: wVal, note: 'Из профиля' }; scheduleSaveSub('weights', tk, p.weights[tk]); }
+  scheduleSaveMain(); closeModal('profileModal'); renderAll();
+});
+
+document.getElementById('btnQuickWeight').addEventListener('click', () => openWeightModal());
+document.getElementById('btnAddWeight').addEventListener('click', () => openWeightModal());
+function openWeightModal() {
+  document.getElementById('wDate').value = todayKey();
+  document.getElementById('wWeight').value = latestWeight(getProfile()) || '';
+  document.getElementById('wNote').value = '';
+  openModal('weightModal');
+}
+document.getElementById('confirmWeight').addEventListener('click', () => {
+  const p = getProfile(); const k = document.getElementById('wDate').value;
+  const w = Number(document.getElementById('wWeight').value);
+  if (!k || !w) { alert('Укажи дату и вес'); return; }
+  p.weights[k] = { weight: w, note: document.getElementById('wNote').value.trim() };
+  scheduleSaveSub('weights', k, p.weights[k]); closeModal('weightModal'); renderAll();
+});
+window.delWeight = k => { if (!confirm('Удалить?')) return; delete getProfile().weights[k]; scheduleSaveSub('weights', k, null); renderAll(); };
+
+document.getElementById('btnAddMeal').addEventListener('click', () => {
+  document.getElementById('mDate').value = todayKey();
+  document.getElementById('mName').value = ''; document.getElementById('mCal').value = ''; document.getElementById('mMacros').value = '';
+  openModal('mealModal');
+});
+document.getElementById('confirmMeal').addEventListener('click', () => {
+  const p = getProfile(); const k = document.getElementById('mDate').value;
+  const name = document.getElementById('mName').value.trim();
+  const cal = Number(document.getElementById('mCal').value) || 0;
+  if (!k || !name) { alert('Нужны дата и название'); return; }
+  const macros = document.getElementById('mMacros').value.trim().split(/\s+/).map(Number);
+  const entry = { id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), name, cal, p: macros[0]||0, f: macros[1]||0, c: macros[2]||0 };
+  if (!p.meals[k]) p.meals[k] = []; p.meals[k].push(entry);
+  scheduleSaveSub('meals', k, p.meals[k]); closeModal('mealModal'); renderAll();
+});
+window.delMeal = (k,id) => { if(!confirm('Удалить?'))return; const p=getProfile(); if(!p.meals[k])return; p.meals[k]=p.meals[k].filter(m=>m.id!==id); if(!p.meals[k].length){delete p.meals[k];scheduleSaveSub('meals',k,null);}else scheduleSaveSub('meals',k,p.meals[k]); renderAll(); };
+
+window.addWater = ml => { const p=getProfile(); const tk=todayKey(); const cur=p.water[tk]?.ml||0; p.water[tk]={ml:cur+ml}; scheduleSaveSub('water',tk,p.water[tk]); renderAll(); };
+window.openWaterManual = () => { document.getElementById('waterManual').value=''; openModal('waterModal'); };
+document.getElementById('confirmWater').addEventListener('click', () => { const ml=Number(document.getElementById('waterManual').value); if(!ml||ml<=0){alert('Введи объём');return;} addWater(ml); closeModal('waterModal'); });
+window.delWater = k => { if(!confirm('Удалить?'))return; delete getProfile().water[k]; scheduleSaveSub('water',k,null); renderAll(); };
+
+document.getElementById('btnAddMeasurement').addEventListener('click', () => {
+  const p=getProfile(); const keys=Object.keys(p.measurements).sort();
+  const last=keys.length?p.measurements[keys[keys.length-1]]:{};
+  document.getElementById('msDate').value=todayKey();
+  document.getElementById('msChest').value=last.chest||'';
+  document.getElementById('msWaist').value=last.waist||'';
+  document.getElementById('msHips').value=last.hips||'';
+  document.getElementById('msNote').value='';
+  openModal('measurementModal');
+});
+document.getElementById('confirmMeasurement').addEventListener('click', () => {
+  const p=getProfile(); const k=document.getElementById('msDate').value;
+  if(!k){alert('Укажи дату');return;}
+  const chest=Number(document.getElementById('msChest').value)||0;
+  const waist=Number(document.getElementById('msWaist').value)||0;
+  const hips=Number(document.getElementById('msHips').value)||0;
+  if(!chest&&!waist&&!hips){alert('Заполни хотя бы один замер');return;}
+  p.measurements[k]={chest,waist,hips,note:document.getElementById('msNote').value.trim()};
+  scheduleSaveSub('measurements',k,p.measurements[k]); closeModal('measurementModal'); renderAll();
+});
+window.delMeasurement = k => { if(!confirm('Удалить?'))return; delete getProfile().measurements[k]; scheduleSaveSub('measurements',k,null); renderAll(); };
+
+document.getElementById('btnAddHabit').addEventListener('click', () => { document.getElementById('hName').value=''; openModal('habitModal'); });
+document.getElementById('confirmHabit').addEventListener('click', () => {
+  const name=document.getElementById('hName').value.trim(); if(!name)return;
+  const p=getProfile(); if(p.habits.includes(name)){alert('Уже есть');return;}
+  p.habits.push(name); scheduleSaveMain(); closeModal('habitModal'); renderAll();
+});
+window.toggleHabit = name => {
+  const p=getProfile(); const tk=todayKey();
+  if(!p.habitLog[tk])p.habitLog[tk]=[];
+  const idx=p.habitLog[tk].indexOf(name);
+  if(idx>=0)p.habitLog[tk].splice(idx,1); else p.habitLog[tk].push(name);
+  if(!p.habitLog[tk].length){delete p.habitLog[tk];scheduleSaveSub('habitLog',tk,null);}else scheduleSaveSub('habitLog',tk,p.habitLog[tk]);
+  renderAll();
+};
+window.removeHabit = name => {
+  if(!confirm(`Удалить «${name}»?`))return;
+  const p=getProfile(); p.habits=p.habits.filter(h=>h!==name);
+  Object.keys(p.habitLog).forEach(k=>{ if(p.habitLog[k].includes(name)){ p.habitLog[k]=p.habitLog[k].filter(h=>h!==name); if(!p.habitLog[k].length){delete p.habitLog[k];scheduleSaveSub('habitLog',k,null);}else scheduleSaveSub('habitLog',k,p.habitLog[k]); } });
+  scheduleSaveMain(); renderAll();
+};
+
+document.getElementById('btnAddActivity').addEventListener('click', () => {
+  document.getElementById('aDate').value=todayKey(); document.getElementById('aType').value='Ходьба';
+  document.getElementById('aMinutes').value=''; document.getElementById('aCal').value=''; openModal('activityModal');
+});
+document.getElementById('confirmActivity').addEventListener('click', () => {
+  const p=getProfile(); const k=document.getElementById('aDate').value;
+  const type=document.getElementById('aType').value;
+  const minutes=Number(document.getElementById('aMinutes').value);
+  const cal=Number(document.getElementById('aCal').value)||0;
+  if(!k||!minutes){alert('Укажи дату и минуты');return;}
+  const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),type,minutes,cal};
+  if(!p.activities[k])p.activities[k]=[]; p.activities[k].push(entry);
+  scheduleSaveSub('activities',k,p.activities[k]); closeModal('activityModal'); renderAll();
+});
+window.delActivity = (k,id) => { if(!confirm('Удалить?'))return; const p=getProfile(); if(!p.activities[k])return; p.activities[k]=p.activities[k].filter(a=>a.id!==id); if(!p.activities[k].length){delete p.activities[k];scheduleSaveSub('activities',k,null);}else scheduleSaveSub('activities',k,p.activities[k]); renderAll(); };
+
+document.getElementById('prevMonth').addEventListener('click', () => { state.monthCursor = new Date(state.monthCursor.getFullYear(), state.monthCursor.getMonth()-1, 1); renderAll(); });
+document.getElementById('nextMonth').addEventListener('click', () => { state.monthCursor = new Date(state.monthCursor.getFullYear(), state.monthCursor.getMonth()+1, 1); renderAll(); });
+
+document.querySelectorAll('.profile-btn').forEach(btn => btn.addEventListener('click', async () => {
+  document.querySelectorAll('.profile-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+  state.currentProfile = btn.dataset.profile; await loadProfile(state.currentProfile); renderAll();
+}));
+
+document.getElementById('themeToggle').addEventListener('click', () => {
+  state.theme = state.theme === 'light' ? 'dark' : 'light';
+  document.body.classList.toggle('dark', state.theme === 'dark');
+  document.getElementById('themeToggle').textContent = state.theme === 'dark' ? '☀️ Светлая тема' : '🌙 Тёмная тема';
+});
+
+// ===== Промт =====
+function buildHealthPrompt(d) {
+  const genderRu = d.gender === 'male' ? 'мужской' : 'женский';
+  const wLines = Object.keys(d.weights).sort().map(k => `${k}: ${d.weights[k].weight} кг${d.weights[k].note?' — '+d.weights[k].note:''}`).join('\n') || 'нет данных';
+  const mealLines = Object.keys(d.meals).sort().map(k => {
+    const dayTotal = d.meals[k].reduce((s,m)=>s+(m.cal||0),0);
+    const items = d.meals[k].map(m => `${m.name} (${m.cal} ккал${m.p||m.f||m.c?`, Б${m.p||0}/Ж${m.f||0}/У${m.c||0}`:''})`).join('; ');
+    return `${k}: ${dayTotal} ккал — ${items}`;
+  }).join('\n') || 'нет данных';
+  const actLines = Object.keys(d.activities).sort().map(k => `${k}: ${d.activities[k].map(a=>`${a.type} ${a.minutes} мин${a.cal?` (${a.cal} ккал)`:''}`).join('; ')}`).join('\n') || 'нет данных';
+  const habitLines = Object.keys(d.habitLog).sort().map(k => `${k}: ${(d.habitLog[k]||[]).join(', ')||'—'}`).join('\n') || 'нет данных';
+  const waterLines = Object.keys(d.water).sort().map(k => `${k}: ${d.water[k].ml} мл`).join('\n') || 'нет данных';
+  const measLines = Object.keys(d.measurements).sort().map(k => {
+    const m=d.measurements[k]; const parts=[];
+    if(m.chest)parts.push(`грудь ${m.chest}`); if(m.waist)parts.push(`талия ${m.waist}`); if(m.hips)parts.push(`бёдра ${m.hips}`);
+    return `${k}: ${parts.join(', ')} см${m.note?' — '+m.note:''}`;
+  }).join('\n') || 'нет данных';
+  return `Ты — профессиональный нутрициолог, тренер и эксперт по здоровому образу жизни. Проанализируй мои данные за ${d.monthName}. Критика должна быть аргументированной, профессиональной, привязанной к цифрам. Не сглаживай углы, но и не перегибай. Если решения разумны — признай это.
+
+КОНТЕКСТ:
+- Профиль: ${d.profileName}
+- Пол: ${genderRu}, возраст: ${d.age} лет, рост: ${d.height} см
+- Уровень активности (коэффициент): ${d.activity}
+- Текущий вес: ${d.currentWeight ? d.currentWeight+' кг' : 'нет данных'}
+- Целевой вес: ${d.goalWeight ? d.goalWeight+' кг' : 'не задан'}
+- Рекомендуемый здоровый вес: ${d.healthyWeight ? d.healthyWeight+' кг' : '—'}
+- Норма калорий: ${d.calorieNorm ? d.calorieNorm+' ккал/день' : '—'}
+- Норма воды: ${d.waterNorm ? d.waterNorm+' мл/день' : '—'}
+
+ВЕС ПО ДНЯМ:
+${wLines}
+
+ПИТАНИЕ ПО ДНЯМ:
+${mealLines}
+
+ФИЗИЧЕСКАЯ АКТИВНОСТЬ ПО ДНЯМ:
+${actLines}
+
+ПРИВЫЧКИ: ${d.habits.length ? d.habits.join(', ') : 'нет привычек'}
+ОТМЕТКИ ПРИВЫЧЕК:
+${habitLines}
+
+ВОДА ПО ДНЯМ:
+${waterLines}
+
+ЗАМЕРЫ ТЕЛА (см):
+${measLines}
+
+ЧТО НУЖНО СДЕЛАТЬ:
+1. Динамика веса: прогресс к цели, тренд, скорость изменения (кг/нед).
+2. Питание: средние калории vs норма, баланс БЖУ, дни с отклонениями.
+3. Активность: минуты, интенсивность, разнообразие, достаточно ли для цели.
+4. Вода: среднее vs норма, сколько дней в норме.
+5. Привычки: % выполнения, какие проваливаются.
+6. Замеры тела: как меняются объёмы относительно веса? Потеря жира при сохранении веса?
+7. Взаимосвязи: коррелируют ли дни с плохим питанием и низкой активностью?
+8. Дай 3–5 конкретных рекомендаций с цифрами (ккал, граммы, минуты, мл).
+9. Что уже работает хорошо и что менять в первую очередь.
+
+ФОРМАТ ОТВЕТА:
+- Краткое резюме (3–4 предложения).
+- Таблица: показатель → факт → норма/цель → статус → комментарий.
+- Разбор веса, питания, активности, воды, привычек и замеров.
+- 3–5 рекомендаций с конкретными цифрами.
+- Итоговая оценка.`;
+}
+
+function collectMonthDataForPrompt() {
+  const p = getProfile(); const d = state.monthCursor; const mk = monthKey(d);
+  const monthName = d.toLocaleString('ru',{month:'long',year:'numeric'});
+  const pName = state.currentProfile === 'mark' ? 'Марк' : 'Анжелика';
+  const filterMonth = obj => { const out={}; Object.keys(obj).forEach(k=>{if(k.startsWith(mk))out[k]=obj[k];}); return out; };
+  const hw = computeHealthyWeight(p);
+  return {
+    profileName: pName, monthName, gender: p.gender, age: p.age, height: p.height, activity: p.activity,
+    currentWeight: latestWeight(p), goalWeight: p.goalWeight,
+    healthyWeight: hw ? fmtKg(hw.avg) : null,
+    calorieNorm: computeCalorieNorm(p), waterNorm: computeWaterNorm(p),
+    weights: filterMonth(p.weights), meals: filterMonth(p.meals), activities: filterMonth(p.activities),
+    habitLog: filterMonth(p.habitLog), habits: p.habits, water: filterMonth(p.water), measurements: filterMonth(p.measurements)
+  };
+}
+
+document.getElementById('btnExport').addEventListener('click', () => {
+  const data = collectMonthDataForPrompt(); const prompt = buildHealthPrompt(data);
+  navigator.clipboard.writeText(prompt).then(() => {
+    alert('✅ Промт с данными за '+data.monthName+' скопирован!\n\nВставь его в чат с ИИ-экспертом.');
+  }).catch(() => {
+    const blob = new Blob([prompt],{type:'text/plain'}); const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download=`health-analysis-${monthKey(state.monthCursor)}-${state.currentProfile}.txt`; a.click(); URL.revokeObjectURL(url);
+    alert('Файл с промтом скачан.');
+  });
+});
+document.getElementById('btnShowPrompt').addEventListener('click', () => {
+  document.getElementById('promptPreview').value = buildHealthPrompt(collectMonthDataForPrompt());
+  openModal('promptModal');
+});
+document.getElementById('btnCopyPrompt').addEventListener('click', () => {
+  navigator.clipboard.writeText(document.getElementById('promptPreview').value).then(() => { alert('Скопировано!'); closeModal('promptModal'); });
+});
+
+// ===== Auth =====
+function showScreen(id) {
+  document.getElementById('authScreen').style.display = id==='auth'?'flex':'none';
+  document.getElementById('loadingScreen').style.display = id==='loading'?'block':'none';
+  document.getElementById('mainApp').style.display = id==='main'?'block':'none';
+}
+document.getElementById('btnLogin').addEventListener('click', async () => {
+  const email=document.getElementById('loginEmail').value.trim(), password=document.getElementById('loginPassword').value;
+  const errEl=document.getElementById('authError'); errEl.style.display='none';
+  try { await signInWithEmailAndPassword(auth, email, password); }
+  catch(e) { errEl.textContent='Ошибка входа: '+(e.code==='auth/invalid-credential'?'неверный email или пароль':e.message); errEl.style.display='block'; }
+});
+document.getElementById('btnLogout').addEventListener('click', async () => { await signOut(auth); });
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    state.currentUser = user; showScreen('loading');
+    const profile = EMAIL_TO_PROFILE[user.email] || 'mark';
+    state.currentProfile = profile;
+    document.querySelectorAll('.profile-btn').forEach(b=>b.classList.toggle('active', b.dataset.profile===profile));
+    await loadProfile('mark'); await loadProfile('angelica');
+    showScreen('main'); renderAll();
+  } else { state.currentUser = null; showScreen('auth'); }
+});
+showScreen('loading');
+</script>
+</body>
+</html>
