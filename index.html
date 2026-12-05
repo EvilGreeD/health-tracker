@@ -697,10 +697,19 @@ function scheduleSaveSub(sub, key, data) {
     if (!state.currentUser) return;
     try {
       const ref = doc(db, 'health', profileKey, sub, key);
-      if (data === null) await deleteDoc(ref);
-      else await setDoc(ref, data);
-    } catch (e) { console.error('save sub:', e); }
+      if (data === null) {
+        await deleteDoc(ref);
+      } else {
+        // Firestore не принимает массив на верхнем уровне — оборачиваем в объект
+        const payload = Array.isArray(data) ? { items: data } : data;
+        await setDoc(ref, payload);
+      }
+    } catch (e) {
+      console.error('save sub:', e);
+      alert('Ошибка сохранения (' + sub + '/' + key + '): ' + e.message);
+    }
   }, 600);
+}, 600);
 }
 
 async function loadProfile(profileKey) {
@@ -718,9 +727,17 @@ async function loadProfile(profileKey) {
       });
     }
     const loadSub = async (sub, target) => {
-      const s = await getDocs(collection(db, 'health', profileKey, sub));
-      s.forEach(d => { target[d.id] = d.data(); });
-    };
+  const s = await getDocs(collection(db, 'health', profileKey, sub));
+  s.forEach(d => {
+    const raw = d.data();
+    // если документ обёрнут в { items: [...] } — разворачиваем
+    if (raw && Array.isArray(raw.items)) {
+      target[d.id] = raw.items;
+    } else {
+      target[d.id] = raw;
+    }
+  });
+};
     await Promise.all([
       loadSub('weights', p.weights), loadSub('meals', p.meals),
       loadSub('habitLog', p.habitLog), loadSub('activities', p.activities),
